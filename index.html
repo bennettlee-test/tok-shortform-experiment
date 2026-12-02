@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memory &amp; Attention Experiment</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#66665f;--ac:#2f5d8a;--acfg:#fff;--card:#fff;--bd:#d8d8d2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161615;--fg:#ececE6;--mut:#a3a39b;--ac:#7fb0e0;--acfg:#101010;--card:#1f1f1d;--bd:#3a3a36}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161615;--fg:#ececE6;--mut:#a3a39b;--ac:#7fb0e0;--acfg:#101010;--card:#1f1f1d;--bd:#3a3a36}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 Georgia,"Times New Roman",serif}
+#stage{max-width:640px;margin:0 auto;padding:28px 20px;min-height:80vh}
+h1{font-size:1.6rem;margin:.2em 0}h2{font-size:1.25rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px 20px;margin:14px 0}
+label{display:block;margin:12px 0 4px;font-weight:bold}
+input,select,textarea{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);width:100%;box-sizing:border-box}
+button{font:inherit;background:var(--ac);color:var(--acfg);border:0;border-radius:8px;padding:10px 22px;cursor:pointer;margin-top:12px}
+button.sec{background:transparent;color:var(--mut);border:1px solid var(--bd)}
+.stim{font:600 2.6rem/1 "Courier New",monospace;text-align:center;letter-spacing:.08em;margin-top:28vh;min-height:3rem}
+.mut{color:var(--mut);font-size:.9rem}
+#lg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:5;background:rgba(255,255,255,.88);color:#000;border:1px solid #555;border-radius:8px;padding:6px 10px;font:12px/1.5 Arial,Helvetica,sans-serif}#lg b{display:inline-block;width:1.3em;text-align:center;border:1px solid #333;border-radius:3px;margin-right:4px}#lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+body.t{background:#808080;color:#000;cursor:none}.stim.fx{color:#000;font-family:"Courier New",Courier,monospace;font-weight:400;letter-spacing:0}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{border-bottom:1px solid var(--bd);padding:6px 10px;text-align:left}
+kbd{border:1px solid var(--bd);border-radius:4px;padding:0 6px;font-family:monospace;background:var(--card)}
+</style></head><body><div id="lg" hidden></div><div id="stage"></div>
+<script>
+const st=document.getElementById('stage');
+const show=h=>{const t=h.includes('stim fx'),lg=document.getElementById('lg');document.body.classList.toggle('t',t);if(t&&cfg.wk){const r=(k,l,c)=>`<div><b>${k.toUpperCase()}</b> ${c?`<i style="background:${c}"></i>`:''}${l}</div>`;lg.innerHTML=r(cfg.wk,'word')+r(cfg.nk,'non-word')+r('q','BLUE','#2a5bd7')+r('w','PURPLE','#8a3fc7')+r('e','GREEN','#2e9d4a');lg.hidden=false}else lg.hidden=true;st.innerHTML=h};
+const rnd=n=>Math.floor(Math.random()*n);
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const WORDS="garden window bridge planet market button camera doctor dinner finger forest island jungle kitchen letter mirror monkey pencil pocket rabbit school shadow spider summer ticket tunnel turtle valley winter anchor basket candle carpet castle cheese circle cotton dragon engine farmer flower friend guitar hammer helmet insect jacket ladder lesson magnet marble meadow member nature needle number office palace parent pepper pirate pillow potato puzzle rocket saddle salmon sandal season soldier statue stream street sunset system teacher temple theory tomato tractor travel trumpet village violin wallet wonder wizard author bakery balcony bottle bucket cactus cannon cattle chapter cherry chimney clover coconut compass cookie cousin crystal curtain desert diamond dolphin empire fabric factory fiction fridge gallery giraffe glacier harbor hockey holiday hunger kidney lantern lizard locket machine mammal master morning muscle mystery napkin noodle orchard oyster paddle parrot pickle pledge poster powder prince pumpkin quarter rainbow reason record remedy ribbon rhythm sailor scholar shelter signal singer sketch spirit spring sponge stable stomach studio supper switch tablet tailor target thunder timber toilet tongue umpire vacuum velvet vessel volume walnut weapon whisper wisdom river salad scarf elbow uncle mango eagle table chair bread stone cloud music water earth light house plant horse beach clock dream field money night paper queen radio smile storm train world young heart door tree road fish bird book moon star rain wind farm lake rock sand".split(' ');
+const POOL=[...new Set(WORDS)].filter(w=>w.length>=4&&w.length<=8);
+const SET=new Set(POOL);
+const PM={BLUE:'q',PURPLE:'w',GREEN:'e'};
+const V='aeiou',C='bcdfghklmnprstvz';
+function pseudo(w){if(rnd(2)){for(let k=0;k<20;k++){const r=shuf(w.split('')).join('');if(!SET.has(r)&&r!==w)return r}}for(let k=0;k<200;k++){const a=w.split('');const idx=shuf([...a.keys()]).slice(0,1+rnd(2));for(const i of idx){const s=V.includes(a[i])?V:C;let c;do{c=s[rnd(s.length)]}while(c===a[i]);a[i]=c}const r=a.join('');if(!SET.has(r))return r}return w+'x'}
+let cfg={},log=[];
+
+function setup(){
+ show(`<h1>Memory &amp; Attention Experiment</h1>
+ <p>A classroom replication of a prospective-memory study: you will judge whether letter strings are words while also remembering to respond to three special “cue” words.</p>
+ <div class="card"><b>You need a computer with a physical keyboard.</b> Sit somewhere quiet. The whole thing takes about 20–25 minutes.</div>
+ <label>Participant ID (make one up, e.g. initials + number)</label><input id="pid" maxlength="20">
+ <label>Version</label><select id="mode"><option value="160">Full (160 word trials + 16 cue trials per block)</option><option value="80">Short (80 + 8 per block)</option></select>
+ <label>Break length between blocks</label><select id="mins"><option value="5">5 minutes</option><option value="3">3 minutes</option><option value="1">1 minute</option><option value="0.1">6 seconds (testing only)</option></select>
+ <button id="go">Begin</button>`);
+ document.getElementById('go').onclick=()=>{
+  const id=document.getElementById('pid').value.trim();
+  if(!id){alert('Please enter a participant ID.');return}
+  const n=+document.getElementById('mode').value;
+  cfg={id,n,p:n/10,mins:+document.getElementById('mins').value,wk:'n'};
+  cfg.nk=cfg.wk==='n'?'m':'n';
+  intro();
+ };
+}
+function keyLine(){return `<p>Word → <kbd>${cfg.wk.toUpperCase()}</kbd> &nbsp; Not a word → <kbd>${cfg.nk.toUpperCase()}</kbd> &nbsp; (use two fingers of your right hand)</p>`}
+function intro(){
+ show(`<h2>Task 1: Is it a word?</h2>
+ <p>A “+” will appear, then a string of letters. Decide whether it is a real English word. Be <b>fast and accurate</b>.</p>${keyLine()}
+ <h2>Task 2: Remember these three cues</h2>
+ <div class="card">If you ever see one of these words, <b>do not</b> press the word/non-word keys. Press the special key instead:<br><br>
+ BLUE → <kbd>Q</kbd> &nbsp; PURPLE → <kbd>W</kbd> &nbsp; GREEN → <kbd>E</kbd></div>
+ <p>First comes a short practice with the word task only (5 trials).</p><button id="b">Start practice</button>`);
+ document.getElementById('b').onclick=practice;
+}
+function trial(t){return new Promise(res=>{
+ show('<div class="stim fx">+</div>');
+ setTimeout(()=>{
+  show('<div class="stim fx">'+t.s.toUpperCase()+'</div>');
+  const t0=performance.now();let done=false;
+  const fin=(k,rt)=>{if(done)return;done=true;removeEventListener('keydown',h);clearTimeout(to);show('<div class="stim fx"></div>');setTimeout(()=>res({key:k,rt}),1000)};
+  const h=e=>{const k=(e.key||'').toLowerCase();if(k.length===1&&'nmqwe'.includes(k))fin(k,Math.round(performance.now()-t0))};
+  const to=setTimeout(()=>fin('',null),3000);
+  addEventListener('keydown',h);
+ },[1250,1500,1750][rnd(3)]);
+})}
+async function practice(){
+ const w=shuf(POOL).slice(0,10);
+ const items=shuf([...w.slice(0,3).map(s=>({type:'word',s,ok:cfg.wk})),...w.slice(3,5).map(s=>({type:'nonword',s:pseudo(s),ok:cfg.nk}))]);
+ for(const t of items){const r=await trial(t);show(`<div class="stim fx" style="font-size:1.4rem">${r.key===t.ok?'Correct':'Incorrect or too slow'}</div>`);await sleep(700)}
+ show(`<h2>Practice done</h2><p>Now the real experiment begins. It has two blocks with a break in between. Rest your fingers on <kbd>N</kbd> and <kbd>M</kbd>, and keep the cue keys in mind.</p><button id="b">Start Block 1</button>`);
+ document.getElementById('b').onclick=()=>runBlock(1);
+}
+function makeBlock(wordsA,srcB){
+ const half=cfg.n/2;
+ const ld=shuf([...wordsA.slice(0,half).map(s=>({type:'word',s,ok:cfg.wk})),...srcB.slice(0,half).map(s=>({type:'nonword',s:pseudo(s),ok:cfg.nk}))]);
+ const p=cfg.p,slack=cfg.n-(10+8*(p-1)),sl=Array(p+1).fill(0);
+ for(let i=0;i<slack;i++)sl[rnd(p+1)]++;
+ let cues=[];while(cues.length<p)cues.push(...shuf(Object.keys(PM)));cues=cues.slice(0,p);
+ const seq=[];let k=0;
+ for(let i=0;i<p;i++){const g=(i?8:10)+sl[i];for(let j=0;j<g;j++)seq.push(ld[k++]);seq.push({type:'PM',s:cues[i],ok:PM[cues[i]]})}
+ while(k<ld.length)seq.push(ld[k++]);
+ return seq;
+}
+let seqs=null;
+async function runBlock(b){
+ if(!seqs){const P=shuf(POOL),h=cfg.n/2,A=P.slice(0,h),B=P.slice(h,2*h);seqs=[makeBlock(A,B),makeBlock(B,A)]}
+ show(`<h2>Block ${b} of 2</h2>${keyLine()}<div class="card"><b>Remember:</b> BLUE → <kbd>Q</kbd>, PURPLE → <kbd>W</kbd>, GREEN → <kbd>E</kbd> (instead of N/M)</div><p>Get ready…</p>`);
+ await sleep(4000);
+ const seq=seqs[b-1];
+ for(let i=0;i<seq.length;i++){
+  const t=seq[i],r=await trial(t);
+  log.push({participant:cfg.id,block:b,trial:i+1,type:t.type,stimulus:t.s,correct_key:t.ok,key:r.key,rt_ms:r.rt===null?'':r.rt,correct:r.key===t.ok?1:0,word_key:cfg.wk});
+ }
+ b===1?breakScreen():finish();
+}
+function breakScreen(){
+ let left=Math.round(cfg.mins*60);
+ show(`<h2>Break</h2><p>Take out your phone and use it freely (headphones are fine) until the timer ends. <b>Don’t forget the cue keys for the next block.</b></p><div class="stim" id="t" style="margin-top:8vh"></div><div id="c"></div>`);
+ const tick=()=>{const t=document.getElementById('t');if(!t)return;t.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  if(left<=0){clearInterval(iv);document.getElementById('c').innerHTML='<button id="b">Start Block 2</button>';document.getElementById('b').onclick=()=>runBlock(2)}left--};
+ const iv=setInterval(tick,1000);tick();
+}
+function finish(){
+ const rows=[1,2].map(b=>{
+  const L=log.filter(r=>r.block===b);
+  const ld=L.filter(r=>r.type!=='PM'),pm=L.filter(r=>r.type==='PM'),w=ld.filter(r=>r.type==='word'&&r.correct&&r.rt_ms!=='');
+  const m=w.length?Math.round(w.reduce((s,r)=>s+r.rt_ms,0)/w.length):'–';
+  return `<tr><td>${b===1?'Block 1 (before break)':'Block 2 (after break)'}</td><td>${Math.round(100*ld.filter(r=>r.correct).length/ld.length)}%</td><td>${m} ms</td><td>${Math.round(100*pm.filter(r=>r.correct).length/pm.length)}% (${pm.filter(r=>r.correct).length}/${pm.length})</td></tr>`}).join('');
+ const cols=Object.keys(log[0]);
+ const csv=[cols.join(','),...log.map(r=>cols.map(c=>r[c]).join(','))].join('\n');
+ show(`<h2>All done, thank you!</h2>
+ <table><tr><th></th><th>Word-task accuracy</th><th>Mean RT (correct words)</th><th>Cue (PM) hit rate</th></tr>${rows}</table>
+ <p class="mut">Compare Block 1 and Block 2: did the phone break change your reaction times or your memory for the cues?</p>
+ <h2>Your raw data</h2><p class="mut">Copy this and paste it into a spreadsheet or the class sheet your teacher sets up (save it as .csv, or paste into Excel/Sheets and split by comma).</p>
+ <textarea id="csv" rows="8" readonly></textarea><button id="cp">Copy data</button>`);
+ const ta=document.getElementById('csv');ta.value=csv;
+ document.getElementById('cp').onclick=()=>{ta.select();try{navigator.clipboard.writeText(csv)}catch(e){document.execCommand('copy')}};
+}
+setup();
+</script></body></html>
