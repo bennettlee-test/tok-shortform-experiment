@@ -21,10 +21,10 @@ button.sec{background:transparent;color:var(--mut);border:1px solid var(--bd)}
 body.t{background:#808080;color:#000;cursor:none}.stim.fx{color:#000;font-family:"Courier New",Courier,monospace;font-weight:400;letter-spacing:0}
 table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{border-bottom:1px solid var(--bd);padding:6px 10px;text-align:left}
 kbd{border:1px solid var(--bd);border-radius:4px;padding:0 6px;font-family:monospace;background:var(--card)}
-</style></head><body><div id="lg" hidden></div><div id="stage"></div>
+</style></head><body><div id="stage"></div>
 <script>
 const st=document.getElementById('stage');
-const show=h=>{const t=h.includes('stim fx'),lg=document.getElementById('lg');document.body.classList.toggle('t',t);if(t&&cfg.wk){const r=(k,l,c)=>`<div><b>${k.toUpperCase()}</b> ${c?`<i style="background:${c}"></i>`:''}${l}</div>`;lg.innerHTML=r(cfg.wk,'word')+r(cfg.nk,'non-word')+r('q','BLUE','#2a5bd7')+r('w','PURPLE','#8a3fc7')+r('e','GREEN','#2e9d4a');lg.hidden=false}else lg.hidden=true;st.innerHTML=h};
+const show=h=>{document.body.classList.toggle('t',h.includes('stim fx'));st.innerHTML=h};
 const rnd=n=>Math.floor(Math.random()*n);
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -39,16 +39,17 @@ let cfg={},log=[];
 function setup(){
  show(`<h1>Memory &amp; Attention Experiment</h1>
  <p>A classroom replication of a prospective-memory study: you will judge whether letter strings are words while also remembering to respond to three special “cue” words.</p>
- <div class="card"><b>You need a computer with a physical keyboard.</b> Sit somewhere quiet. The whole thing takes about 20–25 minutes.</div>
- <label>Participant ID (make one up, e.g. initials + number)</label><input id="pid" maxlength="20">
- <label>Version</label><select id="mode"><option value="160">Full (160 word trials + 16 cue trials per block)</option><option value="80">Short (80 + 8 per block)</option></select>
- <label>Break length between blocks</label><select id="mins"><option value="5">5 minutes</option><option value="3">3 minutes</option><option value="1">1 minute</option><option value="0.1">6 seconds (testing only)</option></select>
- <button id="go">Begin</button>`);
+ <div class="card"><b>You need a computer with a physical keyboard.</b> Sit somewhere quiet. The whole thing takes about 20 minutes, including a 10-minute break.</div>
+ <label>Participant Initials (ex. BRL)</label><input id="pid" maxlength="6">
+ <label>Experimental condition:</label><select id="cond"><option value="">Select…</option><option value="rest">rest</option><option value="tiktok/reels">tiktok/reels</option></select>
+ <button id="go">Begin</button>
+ <p style="margin-top:36px"><button class="sec" id="tm" type="button">Teacher test mode: OFF</button></p>`);
+ let tm=false;document.getElementById('tm').onclick=e=>{tm=!tm;e.target.textContent='Teacher test mode: '+(tm?'ON (10-minute break shortened to 6 seconds)':'OFF')};
  document.getElementById('go').onclick=()=>{
   const id=document.getElementById('pid').value.trim();
-  if(!id){alert('Please enter a participant ID.');return}
-  const n=+document.getElementById('mode').value;
-  cfg={id,n,p:n/10,mins:+document.getElementById('mins').value,wk:'n'};
+  if(!id){alert('Please enter your initials.');return}
+  const cond=document.getElementById('cond').value;if(!cond){alert('Please select your experimental condition.');return}
+  cfg={id,cond,n:54,p:6,mins:tm?0.1:10,test:tm,wk:'n'};
   cfg.nk=cfg.wk==='n'?'m':'n';
   intro();
  };
@@ -100,13 +101,13 @@ async function runBlock(b){
  const seq=seqs[b-1];
  for(let i=0;i<seq.length;i++){
   const t=seq[i],r=await trial(t);
-  log.push({participant:cfg.id,block:b,trial:i+1,type:t.type,stimulus:t.s,correct_key:t.ok,key:r.key,rt_ms:r.rt===null?'':r.rt,correct:r.key===t.ok?1:0,word_key:cfg.wk});
+  log.push({participant:cfg.id+(cfg.test?'-TEST':''),block:b,trial:i+1,type:t.type,stimulus:t.s,correct_key:t.ok,key:r.key,rt_ms:r.rt===null?'':r.rt,correct:r.key===t.ok?1:0,word_key:cfg.wk,condition:cfg.cond});
  }
  b===1?breakScreen():finish();
 }
 function breakScreen(){
  let left=Math.round(cfg.mins*60);
- show(`<h2>Break</h2><p>Take out your phone and use it freely (headphones are fine) until the timer ends. <b>Don’t forget the cue keys for the next block.</b></p><div class="stim" id="t" style="margin-top:8vh"></div><div id="c"></div>`);
+ show(`<h2>Break</h2><p>${cfg.cond==='rest'?'<b>Rest group:</b> please rest quietly until the timer ends. Do not use your phone or other devices.':'<b>TikTok / Reels group:</b> scroll short-form videos (TikTok or Reels) on your phone until the timer ends. Headphones are allowed.'}</p><div class="stim" id="t" style="margin-top:8vh"></div><div id="c"></div>`);
  const tick=()=>{const t=document.getElementById('t');if(!t)return;t.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   if(left<=0){clearInterval(iv);document.getElementById('c').innerHTML='<button id="b">Start Block 2</button>';document.getElementById('b').onclick=()=>runBlock(2)}left--};
  const iv=setInterval(tick,1000);tick();
@@ -119,9 +120,9 @@ function finish(){
   return `<tr><td>${b===1?'Block 1 (before break)':'Block 2 (after break)'}</td><td>${Math.round(100*ld.filter(r=>r.correct).length/ld.length)}%</td><td>${m} ms</td><td>${Math.round(100*pm.filter(r=>r.correct).length/pm.length)}% (${pm.filter(r=>r.correct).length}/${pm.length})</td></tr>`}).join('');
  const cols=Object.keys(log[0]);
  const csv=[cols.join(','),...log.map(r=>cols.map(c=>r[c]).join(','))].join('\n');
- show(`<h2>All done, thank you!</h2>
+ show(`<h2>All done, thank you!</h2><p class="mut">Participant: <b>${cfg.id}</b> · Condition: <b>${cfg.cond}</b>${cfg.test?' · <b>TEST MODE</b>':''}</p>
  <table><tr><th></th><th>Word-task accuracy</th><th>Mean RT (correct words)</th><th>Cue (PM) hit rate</th></tr>${rows}</table>
- <p class="mut">Compare Block 1 and Block 2: did the phone break change your reaction times or your memory for the cues?</p>
+ <p class="mut">Compare Block 1 and Block 2: What changed in the data from your first attempt to the second? What might account for this change?</p>
  <h2>Your raw data</h2><p class="mut">Copy this and paste it into a spreadsheet or the class sheet your teacher sets up (save it as .csv, or paste into Excel/Sheets and split by comma).</p>
  <textarea id="csv" rows="8" readonly></textarea><button id="cp">Copy data</button>`);
  const ta=document.getElementById('csv');ta.value=csv;
